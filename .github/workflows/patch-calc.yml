@@ -1,0 +1,27 @@
+name: patch-calc
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-calc.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('api/codex.js');t=p.read_text()
+          inline="<script>var expr='';function press(x){var d=document.getElementById('display');if(x=='C')expr='';else if(x=='⌫')expr=expr.slice(0,-1);else if(x=='='){try{expr=String(Function('return '+expr)())}catch(e){expr='Errore'}}else if(x=='√')expr='Math.sqrt('+expr+')';else if(x=='%')expr+='/100';else expr+=x;d.textContent=expr||'0'}</script>"
+          if 'function press(x){var d=' not in t:
+           t=t.replace('<script src=app.js>',inline+'<script src=app.js>')
+          p.write_text(t)
+          PY
+          node --check api/codex.js
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add api/codex.js
+          git commit -m 'fix: inline calculator press' || echo nochange
+          git push
