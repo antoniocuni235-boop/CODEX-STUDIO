@@ -21,3 +21,16 @@ dashboard responsive + fullscreen, composer "Chiedi a Codex..." con voce (se sup
 chip Applica Modifiche / Preview Fullscreen / Esegui Test / Deploy.
 Esegui Test chiama /api/selftest (generatori, UI, nessuna chiave frontend) + stato API Nexus.
 Deploy scarica ZIP pronto per GitHub CODEX-STUDIO -> Render. Tutte le API: 18 registro, 9 configurate via Nexus.
+
+## v2.2 Open-world stile GTA + persone dettagliate
+Prompt "GTA/GTA 6/open world" -> Neon Harbor, gioco ORIGINALE (nessun asset/logo/mappa GTA):
+citta grande Three.js PBR (ACES, ombre morbide, materiali), strade/palazzi/finestre, traffico,
+pedoni dettagliati (pelle/capelli/occhi/vestiti/mani/scarpe, camminata naturale), guida F,
+minimappa, missioni/soldi/polizia/salute, Nexus HQ interno con 12 agenti ai PC/monitor,
+giorno/notte, mare/palme, audio WebAudio motore/ambiente, chat comandi, joystick mobile.
+API: solo OK reali da test backend (Nemotron/Gemini/GitHub Models/Cohere all'ultimo test) +
+Groq/Cerebras solo se env server presenti e test /models OK; errori/timeout/402 dichiarati;
+generazione locale sempre attiva anche se le API cadono. Chiavi mai frontend/chat/GitHub.
+Limite vero: web Three.js NON e foto vera, NON e MetaHuman/Unreal compilato; pacchetto
+Unreal 5 + Blender + MetaHuman + Substance + Houdini incluso come sorgente, serve
+PC Windows GPU + account Epic per qualita film/GTA.

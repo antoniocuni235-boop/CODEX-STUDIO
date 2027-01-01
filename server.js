@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openWorldFiles } from './openWorld.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const NEXUS = (process.env.NEXUS_API_BASE || 'https://the-intelligence-centramind.onrender.com').replace(/\/$/, '');
@@ -28,13 +29,26 @@ export const PROVIDERS = [
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function fetchJson(url,opts={},ms=30000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opts,signal:c.signal});const text=await r.text();let data=null;try{data=JSON.parse(text)}catch{}return{ok:r.ok,status:r.status,data,text:text.slice(0,500)}}finally{clearTimeout(t)}}
 let healthCache=null,healthAt=0;
+async function directEnvProvider(id){
+  const cfg={groq:['GROQ_API_KEY','https://api.groq.com/openai/v1/models'],cerebras:['CEREBRAS_API_KEY','https://api.cerebras.ai/v1/models']}[id];
+  if(!cfg||!process.env[cfg[0]])return null;
+  const t0=Date.now();
+  try{const r=await fetchJson(cfg[1],{headers:{authorization:'Bearer '+process.env[cfg[0]]}},15000);
+    return{configured:true,status:r.ok?'OK':'ERRORE',latencyMs:Date.now()-t0,error:r.ok?null:('HTTP '+r.status),testedAt:new Date().toISOString(),limits:'chiave env server Codex, test /models'};
+  }catch(e){return{configured:true,status:'ERRORE',latencyMs:Date.now()-t0,error:String(e.message||e),testedAt:new Date().toISOString(),limits:'chiave env server Codex'}}
+}
+async function mergeDirectEnv(providers){
+  for(const id of ['groq','cerebras']){const d=await directEnvProvider(id);if(!d)continue;
+    const i=providers.findIndex(p=>p.id===id);if(i>=0)providers[i]={...providers[i],...d};}
+  return providers;
+}
 export async function nexusHealth(){
   if(healthCache&&Date.now()-healthAt<60000)return healthCache;
   try{const r=await fetchJson(NEXUS+'/api/health',{},45000);if(!r.ok||!r.data)throw new Error('Nexus health '+r.status);
     const diag=new Map((r.data.aiProviderDiagnostics||[]).map(p=>[p.id,p]));
-    const providers=PROVIDERS.map(p=>{const d=diag.get(p.id);return d?{...p,configured:!!d.configured,status:d.status||p.status,latencyMs:d.latencyMs??null,error:d.error||null,testedAt:d.testedAt||null,limits:d.limits||null}:p});
-    healthCache={status:'ok',source:'Nexus backend proxy',nexus:NEXUS,total:18,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,providers,agents:r.data.agentsCount,mt5Connected:!!r.data.mt5Connected,realMoneyLocked:!!r.data.realMoneyLocked};healthAt=Date.now();return healthCache;
-  }catch(e){return{status:'degraded',source:'registry locale, Nexus non raggiungibile',nexus:NEXUS,total:18,configured:0,ok:0,providers:PROVIDERS,error:String(e.message||e)}}
+    const providers=await mergeDirectEnv(PROVIDERS.map(p=>{const d=diag.get(p.id);return d?{...p,configured:!!d.configured,status:d.status||p.status,latencyMs:d.latencyMs??null,error:d.error||null,testedAt:d.testedAt||null,limits:d.limits||null}:p}));
+    healthCache={status:'ok',source:'Nexus backend proxy',nexus:NEXUS,total:18,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,agents:r.data.agentsCount,mt5Connected:!!r.data.mt5Connected,realMoneyLocked:!!r.data.realMoneyLocked};healthAt=Date.now();return healthCache;
+  }catch(e){const providers=await mergeDirectEnv(PROVIDERS.map(p=>({...p})));return{status:'degraded',source:'registry locale + env dirette, Nexus non raggiungibile: generazione locale sempre attiva',nexus:NEXUS,total:18,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,error:String(e.message||e)}}
 }
 const calcHtml=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calcolatrice Premium</title><link rel="stylesheet" href="style.css"></head><body><main class="calc"><header><h1>Calcolatrice Premium</h1><button id="theme" aria-label="Tema">◐</button></header><div id="display" aria-live="polite">0</div><div id="history"></div><div class="keys" id="keys"></div><p> Tastiera: numeri, + - * / Enter, Backspace, Esc.</p></main><script src="app.js"></script></body></html>`;
 const calcCss=`*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Inter,system-ui;background:radial-gradient(circle at 20% 0,#5b4bdb,transparent 35%),linear-gradient(135deg,#070b18,#172554);color:#fff;padding:18px}.calc{width:min(430px,100%);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:28px;padding:22px;box-shadow:0 30px 80px #0008;backdrop-filter:blur(18px)}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:0}#display{font-size:clamp(38px,10vw,58px);text-align:right;background:#050816;border-radius:18px;padding:18px;overflow:auto;min-height:92px}#history{text-align:right;opacity:.75;min-height:54px;padding:8px}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button{border:0;border-radius:16px;padding:17px 8px;font-size:21px;font-weight:700;background:#26345f;color:#fff;cursor:pointer}button:hover,button:focus-visible{background:#7c5cff;outline:3px solid #fff6}button.eq{background:#16a34a}body.light{background:#eef2ff;color:#111}body.light .calc{background:#fff}body.light #display{background:#e2e8f0}`;
@@ -59,8 +73,8 @@ function box(x,y,z,sx,sy,sz,c){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,s
 box(0,7,34,92,14,1,0xf3ead8);box(-45,7,0,1,14,70,0xf3ead8);box(45,7,0,1,14,70,0xf3ead8);const glass=new THREE.Mesh(new THREE.BoxGeometry(92,13,.25),new THREE.MeshStandardMaterial({color:0x9be7ff,transparent:true,opacity:.24,roughness:.05,metalness:.4}));glass.position.set(0,7,-34);scene.add(glass);
 for(let level=0;level<3;level++){box(0,4.2+level*4,29-level*3,84,.35,5,0xd6c7a8);for(let s=0;s<12;s++)box(-38+s*1.05,.35+s*.32,24-level*3,1,.28,3.2,0xc9a86a)}
 const globe=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshStandardMaterial({color:0x2563eb,emissive:0x0ea5e9,emissiveIntensity:.35,roughness:.2}));globe.position.set(0,6,-16);scene.add(globe);
-const tasks=[];for(let i=0;i<30;i++){const x=-36+(i%10)*8,z=-8+Math.floor(i/10)*10;box(x,.75,z,4.6,.25,1.8,0x4b3424);const screen=box(x,1.65,z-.45,2.5,1.35,.12,i<5?0x22c55e:0x164e63);screen.material.emissive=new THREE.Color(i<5?0x16a34a:0x0891b2);screen.material.emissiveIntensity=.75;const agent=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry?new THREE.CapsuleGeometry(.38,1,4,10):new THREE.CylinderGeometry(.38,.45,1.55,12),mat([0x1e3a8a,0x7c2d12,0x14532d,0x581c87][i%4]));body.position.y=1.05;const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),mat(0xd6a17a,.65));head.position.y=2.12;agent.add(body,head);agent.position.set(x+1.5,0,z+.7);scene.add(agent);if(i<5)tasks.push({x,z,done:false,screen})}
-const player=new THREE.Group(),pbody=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.65,14),mat(0x111827));pbody.position.y=1.05;const phead=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),mat(0xc98d64,.65));phead.position.y=2.18;player.add(pbody,phead);player.position.set(0,0,24);scene.add(player);
+const tasks=[];for(let i=0;i<30;i++){const x=-36+(i%10)*8,z=-8+Math.floor(i/10)*10;box(x,.75,z,4.6,.25,1.8,0x4b3424);const screen=box(x,1.65,z-.45,2.5,1.35,.12,i<5?0x22c55e:0x164e63);screen.material.emissive=new THREE.Color(i<5?0x16a34a:0x0891b2);screen.material.emissiveIntensity=.75;const agent=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry?new THREE.CapsuleGeometry(.38,1,4,10):new THREE.CylinderGeometry(.38,.45,1.55,12),mat([0x1e3a8a,0x7c2d12,0x14532d,0x581c87][i%4]));body.position.y=1.05;const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),mat([0xf1c27d,0xd6a17a,0x8d5524][i%3],.62));head.position.y=2.12;const hair=new THREE.Mesh(new THREE.SphereGeometry(.36,20,14),mat([0x111111,0x4a2c14,0xd6d3d1][i%3],.85));hair.position.set(0,2.26,-.05);hair.scale.set(.96,.8,1);const shoes=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.45),mat(0xf8fafc,.55));shoes.position.y=.07;agent.add(body,head,hair,shoes);agent.position.set(x+1.5,0,z+.7);scene.add(agent);if(i<5)tasks.push({x,z,done:false,screen})}
+const player=new THREE.Group(),pbody=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.65,14),mat(0x111827));pbody.position.y=1.05;const phead=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),mat(0xc98d64,.62));phead.position.y=2.18;const phair=new THREE.Mesh(new THREE.SphereGeometry(.38,20,14),mat(0x1c120b,.85));phair.position.set(0,2.32,-.05);phair.scale.set(.96,.8,1);const pshoes=new THREE.Mesh(new THREE.BoxGeometry(.66,.14,.48),mat(0xf8fafc,.55));pshoes.position.y=.07;player.add(pbody,phead,phair,pshoes);player.position.set(0,0,24);scene.add(player);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')doTask()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);document.querySelectorAll('#joy button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>{keys[k]=true;if(k==='e')doTask()};b.onpointerup=b.onpointerleave=()=>keys[k]=false});
 let done=0;function log(s){const el=document.getElementById('log');el.innerHTML+='<br>'+s.replace(/[&<>]/g,'');el.scrollTop=el.scrollHeight}function doTask(){const t=tasks.find(t=>!t.done&&Math.hypot(player.position.x-t.x,player.position.z-t.z)<4);if(!t){log('Sistema: avvicinati a un PC verde.');return}t.done=true;done++;t.screen.material.color.set(0xfacc15);t.screen.material.emissive.set(0xf59e0b);document.getElementById('score').textContent='Compiti '+done+'/5';log('Agente '+(done)+': compito completato e registrato. '+(done===5?'Tutti i compiti completati.':''))}
 document.getElementById('form').onsubmit=e=>{e.preventDefault();const v=document.getElementById('msg').value.trim();if(!v)return;log('Padrone: '+v);document.getElementById('msg').value='';setTimeout(()=>log('Agenti Nexus: compito ricevuto, piano assegnato ai PC verdi.'),350)};
@@ -80,6 +94,7 @@ export function unrealFiles(prompt='',plan=''){return[
 export function generateFiles(prompt,plan=''){
  const p=prompt.toLowerCase();let files;
  if(/calcolat|calculator/.test(p))files=[{name:'index.html',content:calcHtml},{name:'style.css',content:calcCss},{name:'app.js',content:calcJs}];
+ else if(/gta|grand theft|open.?world|gioco.*(citt|auto|guida|polizia)|citt.*gioco/.test(p))files=openWorldFiles(prompt,plan,unrealFiles);
  else if(/gioco|game|unreal|nexus|3d|blender|metahuman/.test(p))files=gameFiles(prompt,plan);
  else files=siteFiles(prompt,plan);
  if(!files.some(f=>f.name==='README.md'))files.push({name:'README.md',content:`# Progetto Codex Studio\n\nRichiesta: ${prompt}\n\nApri index.html. Nessuna chiave API nel frontend.\n\n## Piano API Nexus\n${plan}\n`});
@@ -91,7 +106,7 @@ async function nexusCommand(prompt,health){
  try{const r=await fetchJson(NEXUS+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({targetAgentId:'ALL',message:'CODEX STUDIO: crea piano tecnico breve e compiti verificabili per: '+prompt+'. Ruoli: piano, codice, design, revisione, test. Non trading, niente chiavi.'})},12000);
   commandStatus=r.ok?'inviato a Nexus (30 agenti)':'Nexus HTTP '+r.status;commandText=(r.data?.message||r.data?.state?.messages?.slice(-1)?.[0]?.content||'').slice(0,2000);
  }catch(e){commandStatus='comando avviato, risposta agenti lenta in coda Nexus (>12s): '+String(e.message||e)}
- const plan=[`Provider Nexus: ${health.configured}/18 configurati, ${health.ok}/9 OK nell'ultimo test backend.`,`Comando agenti: ${commandStatus}.`,commandText,...roles.map(r=>`[${r.role} · ${r.provider} · ${r.status}${r.latencyMs?` · ${r.latencyMs}ms`:''}] ${r.error||''}`)].filter(Boolean).join('\n');
+ const okList=health.providers.filter(p=>p.status==='OK').map(p=>p.label).join(', ')||'nessuno in questo test';const badList=health.providers.filter(p=>p.configured&&p.status!=='OK').map(p=>p.label+' ('+p.status+(p.error?': '+p.error:'')+')').join(', ');const plan=[`API FUNZIONANTI ORA (test reale): ${okList}.`,`Configurati ma NON funzionanti ora: ${badList||'nessuno'}. Altri provider: CONFIGURAZIONE NECESSARIA, non inventati.`,`Provider: ${health.configured}/18 configurati, ${health.ok} OK. Generazione locale Codex sempre attiva anche se API cadono.`,`Comando agenti: ${commandStatus}.`,commandText,...roles.map(r=>`[${r.role} · ${r.provider} · ${r.status}${r.latencyMs?` · ${r.latencyMs}ms`:''}] ${r.error||''}`)].filter(Boolean).join('\n');
  return{roles,plan,commandStatus};
 }
 export function selfTest(){
@@ -106,6 +121,9 @@ export function selfTest(){
  check('Pacchetto Unreal/Blender/MetaHuman/Substance/Houdini',['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'].every(n=>names.includes(n)),game.length+' file totali, Unreal NON compilato senza PC Windows GPU');
  const ui=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
  check('UI CODEX foto padrone',['LIVE DEV SYNCED','Code Diff','Live Preview','Chiedi a Codex','Applica Modifiche','Preview Fullscreen','Esegui Test','Run/Deploy'].every(s=>ui.includes(s)),'tab Chat/Code/Live Preview/Run-Deploy');
+ const gta=generateFiles('crea GTA 6 professionale','plan');const gjs=gta.find(f=>f.name==='app.js').content;
+ check('Open-world stile GTA originale',gta[0].content.includes('NEON HARBOR')&&gjs.includes('minimap')&&gjs.includes('toggleCar')&&gjs.includes('missions')&&gjs.includes('addWanted')&&!gta[0].content.includes('GTA'),gta.length+' file: citta/traffico/pedoni/guida/minimappa/missioni/polizia, nessun asset GTA');
+ check('Persone dettagliate web (non foto/MetaHuman vero)',gjs.includes('makePerson')&&gjs.includes('hair')&&gjs.includes('shoes')&&gjs.includes('animatePerson'),'pelle/capelli/vestiti/scarpe/camminata naturale Three.js PBR, non foto vera');
  check('Nessuna chiave nel frontend',!/(sk-[A-Za-z0-9]|nvapi-|AIza[0-9A-Za-z_-]{10,})/.test(ui),'solo chiamate /api/health, /api/codex, /api/selftest');
  return{ok:tests.every(t=>t.ok),tests};
 }

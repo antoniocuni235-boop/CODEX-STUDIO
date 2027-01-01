@@ -25,3 +25,11 @@ test('UI originale foto padrone + selftest',()=>{
  for(const s of ['CODEX','LIVE DEV SYNCED','WORKSPACE','>Chat<','>Code<','Live Preview','Run/Deploy','Code Diff','Chiedi a Codex','Applica Modifiche','Preview Fullscreen','Esegui Test','>Deploy<','requestFullscreen','/api/selftest','/api/codex','/api/health'])assert.ok(ui.includes(s),s);
  const st=selfTest();assert.equal(st.ok,true,JSON.stringify(st.tests));assert.ok(st.tests.length>=7);
 });
+test('GTA prompt -> open-world originale professionale',()=>{
+ const f=generateFiles('crea GTA 6 professionale','API OK reali: Nemotron');
+ const names=f.map(x=>x.name),js=f.find(x=>x.name==='app.js').content,html=f.find(x=>x.name==='index.html').content;
+ assert.ok(html.includes('NEON HARBOR'));assert.ok(!html.includes('GTA'));
+ for(const s of ['minimap','toggleCar','missions','addWanted','makePerson','hair','shoes','animatePerson','hqAgents','streetLights','audioBtn','dayT','ACESFilmicToneMapping'])assert.ok(js.includes(s),s);
+ for(const n of ['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'])assert.ok(names.includes(n),n);
+ assert.ok(f.find(x=>x.name==='README.md').content.includes('NON e GTA'));
+});
