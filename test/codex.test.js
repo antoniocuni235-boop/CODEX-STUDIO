@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {PROVIDERS,generateFiles,unrealFiles} from '../server.js';
+test('18 providers registry',()=>assert.equal(PROVIDERS.length,18));
+test('calculator files and arithmetic',()=>{
+ const files=generateFiles('calcolatrice premium','plan');assert.deepEqual(files.map(f=>f.name),['index.html','style.css','app.js','README.md']);
+ const js=files.find(f=>f.name==='app.js').content;
+ const els={display:{textContent:''},history:{innerHTML:''},keys:{appendChild(){}},theme:{}};
+ const ctx={document:{getElementById:id=>els[id],createElement:()=>({dataset:{},className:''}),body:{classList:{toggle(){}}}},addEventListener(){},console};ctx.window=ctx;
+ vm.createContext(ctx);vm.runInContext(js,ctx);
+ for(const k of ['7','+','8','='])ctx.press(k);assert.equal(els.display.textContent,'15');
+ for(const k of ['C','√','9',')','='])ctx.press(k);assert.equal(els.display.textContent,'3');
+});
+test('premium site',()=>{const f=generateFiles('sito premium agenzia','plan');assert.ok(f[0].content.includes('Servizi'));assert.ok(f[2].content.includes('onsubmit'))});
+test('nexus game + unreal package',()=>{
+ const f=generateFiles('gioco Nexus Unreal Blender MetaHuman','plan');const names=f.map(x=>x.name);
+ assert.ok(f.find(x=>x.name==='app.js').content.includes('keys.w'));assert.ok(f.find(x=>x.name==='index.html').content.includes('id="chat"'));
+ for(const n of ['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'])assert.ok(names.includes(n),n);
+ assert.ok(unrealFiles().length>=9);
+});

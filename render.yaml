@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: codex-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NEXUS_API_BASE
+        value: https://the-intelligence-centramind.onrender.com
