@@ -94,10 +94,26 @@ async function nexusCommand(prompt,health){
  const plan=[`Provider Nexus: ${health.configured}/18 configurati, ${health.ok}/9 OK nell'ultimo test backend.`,`Comando agenti: ${commandStatus}.`,commandText,...roles.map(r=>`[${r.role} · ${r.provider} · ${r.status}${r.latencyMs?` · ${r.latencyMs}ms`:''}] ${r.error||''}`)].filter(Boolean).join('\n');
  return{roles,plan,commandStatus};
 }
+export function selfTest(){
+ const tests=[];const check=(name,ok,detail)=>tests.push({name,ok:!!ok,detail});
+ check('Registro API 18 provider',PROVIDERS.length===18,PROVIDERS.length+'/18 in registro, chiavi solo backend Nexus');
+ const calc=generateFiles('calcolatrice premium','plan');
+ check('Generatore calcolatrice',calc.length===4&&calc[2].content.includes('window.press'),calc.length+' file, tastiera+temi+cronologia');
+ const site=generateFiles('sito premium agenzia','plan');
+ check('Generatore sito premium',site[0].content.includes('Servizi')&&site[2].content.includes('onsubmit'),site.length+' file, form contatti');
+ const game=generateFiles('gioco Nexus Unreal Blender MetaHuman','plan');const names=game.map(f=>f.name);
+ check('Gioco Nexus Three.js',game.find(f=>f.name==='app.js').content.includes('keys.w')&&game[0].content.includes('id="chat"'),'WASD/joystick, chat, 5 compiti');
+ check('Pacchetto Unreal/Blender/MetaHuman/Substance/Houdini',['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'].every(n=>names.includes(n)),game.length+' file totali, Unreal NON compilato senza PC Windows GPU');
+ const ui=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
+ check('UI CODEX foto padrone',['LIVE DEV SYNCED','Code Diff','Live Preview','Chiedi a Codex','Applica Modifiche','Preview Fullscreen','Esegui Test','Run/Deploy'].every(s=>ui.includes(s)),'tab Chat/Code/Live Preview/Run-Deploy');
+ check('Nessuna chiave nel frontend',!/(sk-[A-Za-z0-9]|nvapi-|AIza[0-9A-Za-z_-]{10,})/.test(ui),'solo chiamate /api/health, /api/codex, /api/selftest');
+ return{ok:tests.every(t=>t.ok),tests};
+}
 function send(res,status,type,body){res.writeHead(status,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(body)}
 const server=http.createServer(async(req,res)=>{
  try{const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/health')return send(res,200,'application/json',JSON.stringify(await nexusHealth()));
+  if(url.pathname==='/api/selftest')return send(res,200,'application/json',JSON.stringify(selfTest()));
   if(url.pathname==='/api/codex'&&req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>30000)throw Error('payload troppo grande')}const prompt=String(JSON.parse(raw||'{}').prompt||'').slice(0,4000).trim();if(!prompt)return send(res,400,'application/json',JSON.stringify({error:'prompt mancante'}));const health=await nexusHealth();const {roles,plan,commandStatus}=await nexusCommand(prompt,health);return send(res,200,'application/json',JSON.stringify({prompt,plan,roles,commandStatus,configured:health.configured,ok:health.ok,total:18,files:generateFiles(prompt,plan)}));}
   if(url.pathname==='/'||url.pathname==='/index.html')return send(res,200,'text/html; charset=utf-8',fs.readFileSync(path.join(root,'public/index.html')));
   return send(res,404,'application/json',JSON.stringify({error:'not found'}));

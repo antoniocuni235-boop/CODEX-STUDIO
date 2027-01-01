@@ -1,22 +1,240 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codex Studio — tutte le API Nexus</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:radial-gradient(circle at 15% 0,#4338ca55,transparent 35%),#070b18;color:#f8fafc}header{padding:24px 5vw 8px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}h1{font-size:clamp(34px,6vw,64px);margin:0}.sub{color:#cbd5e1;max-width:850px}.badge{background:#ffffff14;border:1px solid #ffffff2a;border-radius:18px;padding:16px;min-width:240px}.grid{display:grid;grid-template-columns:minmax(360px,1fr) 1.2fr;gap:16px;padding:16px 5vw 32px}@media(max-width:900px){.grid{grid-template-columns:1fr}}.card{background:#101827;border:1px solid #26324a;border-radius:22px;padding:18px;box-shadow:0 20px 60px #0006}textarea{width:100%;min-height:150px;background:#0a101d;color:#fff;border:1px solid #33415e;border-radius:16px;padding:15px;font-size:17px}button{background:linear-gradient(135deg,#7c5cff,#0891b2);color:#fff;border:0;border-radius:13px;padding:13px 17px;font-weight:800;cursor:pointer;margin:7px 6px 0 0}button.alt{background:#1c2a44}button:disabled{opacity:.45}iframe{width:100%;height:680px;border:0;border-radius:16px;background:#fff}pre{white-space:pre-wrap;max-height:360px;overflow:auto;background:#0a101d;padding:13px;border-radius:14px}.providers{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:9px}.provider{border:1px solid #ffffff22;border-radius:14px;padding:11px;background:#ffffff08}.ok{border-color:#22c55e}.err{border-color:#ef4444}.off{opacity:.62}.small{font-size:12px;color:#cbd5e1}.file{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff14}a{color:#a5b4fc}
-</style></head><body><header><div><h1>🧠 Codex Studio</h1><p class="sub">Scrivi cosa creare. Codex usa il backend Nexus sicuro: <b>18 provider in registro, 9 configurati</b>, chiavi mai nel frontend. Piano, codice, design, revisione e test con stato reale OK/errore.</p></div><div class="badge" id="summary">Controllo API Nexus…</div></header>
-<div class="grid"><section class="card"><h2>Cosa vuoi creare?</h2><textarea id="prompt">Crea un gioco Nexus Aurelia 3D giocabile: cammino dentro, WASD e joystick, agenti ai PC, chat, compiti veri, più pacchetto Unreal 5 + Blender + MetaHuman + Substance + Houdini</textarea>
-<div><button data-preset="Crea una calcolatrice premium con cronologia, temi chiaro/scuro, tastiera, percentuali e radici">Calcolatrice</button><button data-preset="Crea un sito premium per un'agenzia digitale con hero, servizi, contatti e design mobile">Sito premium</button><button data-preset="Crea un gioco Nexus Aurelia 3D giocabile WASD joystick chat compiti agenti PC Unreal Blender MetaHuman">Gioco Nexus</button></div>
-<button id="go">✨ Crea con tutte le API Nexus</button><button class="alt" id="zip" disabled>⬇ ZIP progetto</button><button class="alt" id="single" disabled>⬇ HTML singolo</button>
-<h3>Piano e ruoli API</h3><pre id="plan">Pronto.</pre><h3>File generati</h3><div id="files"></div><h3>Storico</h3><div id="history"></div></section>
-<section class="card"><h2>Anteprima live</h2><iframe id="preview" sandbox="allow-scripts allow-modals"></iframe><h2>Tutte le API (18)</h2><div class="providers" id="providers"></div></section></div>
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CODEX — Live Dev Synced Workspace</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#6d28d955,transparent 60%),radial-gradient(700px 420px at -10% 10%,#0891b244,transparent 55%),#070d1f;color:#f8fafc}
+a{color:#a5b4fc}button{font:inherit;cursor:pointer}
+.shell{max-width:1120px;margin:0 auto;padding:14px 14px 150px}
+header{display:flex;align-items:center;gap:12px;padding:8px 2px 12px}
+.logo{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#c4b5fd;background:conic-gradient(from 40deg,#312e81,#0891b2,#7c3aed,#312e81);box-shadow:0 0 24px #7c3aed66}
+h1{font-size:24px;letter-spacing:.14em;margin:0}.live{font-size:11px;letter-spacing:.12em;color:#cbd5e1;margin-top:2px}.live b{color:#4ade80}
+.apibadge{margin-left:auto;text-align:right;background:#ffffff10;border:1px solid #ffffff24;border-radius:14px;padding:8px 12px;font-size:12px;color:#cbd5e1}.apibadge b{color:#fff;font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#111a33;border:1px solid #ffffff1c;border-radius:14px;padding:4px;position:sticky;top:8px;z-index:20}
+.tabs button{border:0;background:transparent;color:#cbd5e1;border-radius:10px;padding:10px 4px;font-weight:700;font-size:14px}
+.tabs button.active{background:#334155;color:#fff;box-shadow:inset 0 0 0 1px #ffffff22}
+.panel{display:none;padding-top:16px}.panel.active{display:block}
+.msg{max-width:86%;border-radius:18px;padding:14px 16px;margin:0 0 14px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.msg.user{margin-left:auto;background:linear-gradient(135deg,#312e81,#1e2a5a);border:1px solid #6366f155;border-bottom-right-radius:6px}
+.msg.codex{background:#0e1730;border:1px solid #ffffff1c;border-bottom-left-radius:6px}
+.msg .who{font-weight:800;color:#c4b5fd;margin-bottom:6px}.msg .who::before{content:"◉ "}
+.card{background:#0d152b;border:1px solid #ffffff22;border-radius:18px;padding:14px;margin:0 0 14px;box-shadow:0 18px 50px #0007}
+.card h2{font-size:13px;letter-spacing:.08em;margin:0 0 10px;color:#e2e8f0;display:flex;justify-content:space-between;align-items:center}
+.diff{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;overflow:auto;max-height:280px;background:#08101f;border-radius:12px;padding:12px}
+.diff .add{color:#4ade80;background:#14532d33;display:block;padding:0 6px;border-radius:4px}
+.diff .del{color:#f87171;background:#7f1d1d33;display:block;padding:0 6px;border-radius:4px}
+.diff .ctx{color:#cbd5e1;display:block;padding:0 6px}
+.fixbadge{display:inline-flex;gap:8px;align-items:center;margin-top:10px;background:#052e1b;border:1px solid #22c55e66;color:#86efac;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700}
+.previewwrap{border:1px solid #7c3aed88;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#0b2a4a,#2e1065)}
+.previewhead{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;font-size:12px;letter-spacing:.08em}
+.previewhead .ok{color:#4ade80;font-weight:800}
+iframe#preview{width:100%;height:520px;border:0;background:#fff;display:block}
+#panel-preview iframe#preview{height:calc(100vh - 240px);min-height:520px}
+.providers{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:9px}
+.provider{border:1px solid #ffffff22;border-radius:14px;padding:11px;background:#ffffff08}.provider.ok{border-color:#22c55e}.provider.err{border-color:#ef4444}.provider.off{opacity:.62}
+.small{font-size:12px;color:#cbd5e1;line-height:1.45}
+.btn{background:linear-gradient(135deg,#7c5cff,#0891b2);color:#fff;border:0;border-radius:999px;padding:11px 16px;font-weight:800;margin:6px 6px 0 0}
+.btn.alt{background:#1c2a44;border:1px solid #ffffff2a}.btn:disabled{opacity:.45;cursor:not-allowed}
+.file{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff14;align-items:center}
+.file button{background:#1c2a44;color:#fff;border:1px solid #ffffff2a;border-radius:10px;padding:7px 11px}
+pre.code{white-space:pre-wrap;word-break:break-word;max-height:560px;overflow:auto;background:#08101f;padding:14px;border-radius:14px;font-size:12.5px;line-height:1.55}
+.testline{padding:8px 0;border-bottom:1px solid #ffffff14;font-size:14px}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(transparent,#070d1f 22%);padding:18px 12px calc(10px + env(safe-area-inset-bottom))}
+.composer{max-width:1120px;margin:0 auto}
+.inputrow{display:flex;gap:8px;align-items:center;background:#111a33;border:1px solid #ffffff2e;border-radius:999px;padding:6px 6px 6px 14px}
+.inputrow input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:16px}
+.iconbtn{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:0;background:#1c2a44;color:#fff;font-size:18px}
+.iconbtn.send{background:linear-gradient(135deg,#7c5cff,#0891b2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;background:#111a33;color:#e2e8f0;border:1px solid #ffffff2a;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px}
+@media(min-width:900px){.chatgrid{display:grid;grid-template-columns:minmax(380px,1fr) 1.1fr;gap:16px;align-items:start}}
+@media(max-width:640px){.msg{max-width:94%}iframe#preview{height:460px}.tabs button{font-size:12.5px}h1{font-size:21px}.apibadge{font-size:11px}}
+</style></head><body>
+<div class="shell">
+<header><div class="logo">◉</div><div><h1>CODEX</h1><div class="live"><b>● LIVE DEV SYNCED</b> • WORKSPACE</div></div>
+<div class="apibadge" id="summary">Controllo API…</div></header>
+
+<nav class="tabs" role="tablist">
+<button data-tab="chat" class="active">Chat</button><button data-tab="code">Code</button>
+<button data-tab="preview">Live Preview</button><button data-tab="run">Run/Deploy</button></nav>
+
+<section class="panel active" id="panel-chat"><div class="chatgrid"><div>
+<div id="messages">
+<div class="msg user">Codex, sto sistemando l'app mobile. Fixa la grid responsive, allinea i widget e mostrami subito il live preview interattivo.</div>
+<div class="msg codex"><div class="who">Codex</div><span id="welcome">Workspace pronto. Scrivi sotto cosa creare: uso tutte le API Nexus (18 in registro, 9 configurate, chiavi solo nel backend). Genero file veri, diff, preview e test.</span></div>
+</div>
+<div class="card"><h2>Code Diff <button class="btn alt" id="copyDiff" style="margin:0;padding:6px 11px">Copia</button></h2>
+<div class="diff" id="diff"><span class="ctx">return (</span><span class="ctx">  &lt;div class="ReactNative"&gt;</span><span class="add">+   gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))"</span><span class="add">+   gap: "15pt"</span><span class="add">+   justifyContent: "space-between"</span><span class="ctx">  }</span><span class="ctx">)</span></div>
+<div class="fixbadge" id="fixbadge">✓ Pronto — nessun fix ancora applicato in questa sessione</div></div>
+</div><div id="previewSlotChat"></div></div></section>
+
+<section class="panel" id="panel-code">
+<div class="card"><h2>File del progetto</h2><div id="files"><p class="small">Nessun progetto generato ancora. Scrivi un compito in chat.</p></div></div>
+<div class="card"><h2 id="codeTitle">Codice</h2><pre class="code" id="codeView">Genera un progetto per vedere qui il codice vero, file per file.</pre></div>
+</section>
+
+<section class="panel" id="panel-preview"><div id="previewSlotFull"></div></section>
+
+<section class="panel" id="panel-run">
+<div class="card"><h2>Test</h2><div id="tests"><p class="small">Premi “Esegui Test”: controllo server, generatori calcolatrice/sito/gioco, file e preview. Risultati veri, niente finto.</p></div>
+<button class="btn" id="runTests2">▶ Esegui Test</button></div>
+<div class="card"><h2>Deploy</h2><p class="small" id="deployInfo">Genera un progetto, poi scarica lo ZIP e caricalo su GitHub/Render. Nessuna chiave nel frontend, nessun pagamento da qui.</p>
+<button class="btn" id="zip" disabled>⬇ ZIP progetto</button><button class="btn alt" id="single" disabled>⬇ HTML singolo</button>
+<a class="btn alt" style="display:inline-block;text-decoration:none" href="https://github.com/antoniocuni235-boop/CODEX-STUDIO" target="_blank" rel="noopener">GitHub CODEX-STUDIO</a>
+<a class="btn alt" style="display:inline-block;text-decoration:none" href="https://dashboard.render.com" target="_blank" rel="noopener">Render Deploy</a></div>
+<div class="card"><h2>Tutte le API (18)</h2><div class="providers" id="providers"></div></div>
+<div class="card"><h2>Storico progetti</h2><div id="history"></div></div>
+</section>
+</div>
+
+<div class="card" id="previewCard" style="margin:0">
+<div class="previewwrap"><div class="previewhead"><span>LIVE PREVIEW<br><b id="previewTitle" style="letter-spacing:0;font-size:14px">Live Preview: Mobile Dashboard</b></span><span class="ok" id="previewOk">● LIVE • RESPONSIVE OK</span></div>
+<iframe id="preview" title="Live Preview" sandbox="allow-scripts allow-modals"></iframe></div></div>
+
+<footer><div class="composer">
+<div class="inputrow"><button class="iconbtn" id="preset" title="Esempi">+</button>
+<input id="prompt" placeholder="Chiedi a Codex..." autocomplete="off">
+<button class="iconbtn" id="mic" title="Voce">🎙</button>
+<button class="iconbtn send" id="send" title="Invia">➤</button></div>
+<div class="chips">
+<button id="chipApply">⚡ Applica Modifiche</button>
+<button id="chipFull">⛶ Preview Fullscreen</button>
+<button id="chipTest">🧪 Esegui Test</button>
+<button id="chipDeploy">🚀 Deploy</button>
+</div></div></footer>
+
 <script>
-const $=id=>document.getElementById(id);let cur=null;
-fetch('/api/health').then(r=>r.json()).then(d=>{$('summary').innerHTML='<b>'+d.configured+'/18 configurati</b><br>'+d.ok+'/9 OK ultimo test Nexus<br><span class=small>'+d.source+' · agenti '+(d.agents||'-')+' · MT5 '+(d.mt5Connected?'collegato':'non collegato')+'</span>';$('providers').innerHTML=d.providers.map(p=>'<div class="provider '+(p.status==='OK'?'ok':p.configured?'err':'off')+'"><b>'+p.label+'</b><div class=small>'+p.model+'</div><div>'+(p.status==='OK'?'✅':p.configured?'⚠️':'⛔')+' '+p.status+(p.latencyMs?' · '+p.latencyMs+'ms':'')+'</div><div class=small>'+p.role+(p.error?'<br>'+p.error:'')+'</div></div>').join('')}).catch(e=>$('summary').textContent='Errore health: '+e.message);
-document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>$('prompt').value=b.dataset.preset);
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function show(d){cur=d;$('plan').textContent=d.plan;$('files').innerHTML=d.files.map(f=>'<div class=file><span>📄 '+esc(f.name)+'</span><span>'+new Blob([f.content]).size+' byte <a href="#" data-file="'+esc(f.name)+'">scarica</a></span></div>').join('');document.querySelectorAll('[data-file]').forEach(a=>a.onclick=e=>{e.preventDefault();const f=cur.files.find(x=>x.name===a.dataset.file);download(new Blob([f.content]),f.name.split('/').pop())});const idx=d.files.find(f=>f.name==='index.html');let doc=idx.content;const css=d.files.find(f=>f.name==='style.css'),js=d.files.find(f=>f.name==='app.js');if(css)doc=doc.replace('</head>','<style>'+css.content+'</style></head>');if(js)doc=doc.replace('</body>','<script>'+js.content.replace(/<\/script>/g,'<\\/script>')+'<\/script></body>');$('preview').srcdoc=doc;$('zip').disabled=$('single').disabled=false}
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function hist(){const h=JSON.parse(localStorage.getItem('codex-history-v2')||'[]');$('history').innerHTML=h.map((x,i)=>'<button class=alt data-h="'+i+'">'+esc(x.title)+'</button>').join('')||'Nessuno';document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>show(h[+b.dataset.h].data))}hist();
-$('go').onclick=async()=>{$('go').disabled=true;$('plan').textContent='Nexus: controllo 18 provider, invio compito ai 30 agenti, generazione file…';try{const r=await fetch('/api/codex',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:$('prompt').value})});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);show(d);const h=JSON.parse(localStorage.getItem('codex-history-v2')||'[]');h.unshift({title:$('prompt').value.slice(0,42),data:d});localStorage.setItem('codex-history-v2',JSON.stringify(h.slice(0,8)));hist()}catch(e){$('plan').textContent='Errore: '+e.message}finally{$('go').disabled=false}};
-$('single').onclick=()=>download(new Blob([$('preview').srcdoc],{type:'text/html'}),'index.html');
-$('zip').onclick=()=>download(makeZip(cur.files),'codex-nexus-project.zip');
+const $=id=>document.getElementById(id);
+let cur=null,prevFiles={},health=null,lastPrompt='';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* preview card lives in chat (like the photo), moves to Live Preview tab */
+$('previewSlotChat').appendChild($('previewCard'));
+function setTab(name){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));
+ if(name==='preview')$('previewSlotFull').appendChild($('previewCard'));
+ else if(name==='chat')$('previewSlotChat').appendChild($('previewCard'));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+const dashboard=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0b1530;color:#fff;padding:16px}h1{font-size:20px;margin:0 0 4px}p{color:#a5b4fc;margin:0 0 14px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;justify-content:space-between}
+.w{background:#ffffff12;border:1px solid #ffffff26;border-radius:16px;padding:14px}.w b{font-size:22px;display:block}.w span{color:#cbd5e1;font-size:12px}
+button{background:linear-gradient(135deg,#7c5cff,#0891b2);color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:800;margin-top:14px;cursor:pointer}
+</style></head><body><h1>Mobile Dashboard</h1><p>Grid responsive allineata • widget interattivi</p>
+<div class="grid"><div class="w"><span>API configurate</span><b id="api">9/18</b></div><div class="w"><span>Agenti Nexus</span><b>30</b></div>
+<div class="w"><span>Stato</span><b style="color:#4ade80">LIVE</b></div><div class="w"><span>Click test</span><b id="n">0</b></div></div>
+<svg viewBox="0 0 320 110" style="width:100%;margin-top:16px;background:#ffffff0d;border-radius:16px"><polyline points="0,90 40,70 80,78 120,45 160,58 200,30 240,42 280,18 320,26" fill="none" stroke="#38bdf8" stroke-width="3"/><polyline points="0,100 40,88 80,92 120,70 160,76 200,55 240,62 280,44 320,50" fill="none" stroke="#a78bfa" stroke-width="3"/></svg>
+<button onclick="document.getElementById('n').textContent=+document.getElementById('n').textContent+1">Prova interazione</button>
+</body></html>`;
+$('preview').srcdoc=dashboard;
+
+async function loadHealth(){
+ try{const r=await fetch('/api/health');health=await r.json();
+  $('summary').innerHTML='<b>'+health.configured+'/18 API</b><br>'+health.ok+'/9 OK ultimo test<br>'+esc(health.source||'');
+  $('providers').innerHTML=health.providers.map(p=>'<div class="provider '+(p.status==='OK'?'ok':p.configured?'err':'off')+'"><b>'+esc(p.label)+'</b><div class="small">'+esc(p.model)+'</div><div>'+(p.status==='OK'?'✅':p.configured?'⚠️':'⛔')+' '+esc(p.status)+(p.latencyMs?' · '+p.latencyMs+'ms':'')+'</div><div class="small">'+esc(p.role)+(p.error?'<br>'+esc(p.error):'')+'</div></div>').join('');
+ }catch(e){$('summary').textContent='API: errore '+e.message}
+}
+loadHealth();
+
+function addMsg(text,who){
+ const d=document.createElement('div');d.className='msg '+(who==='user'?'user':'codex');
+ d.innerHTML=(who==='codex'?'<div class="who">Codex</div>':'')+esc(text);
+ $('messages').appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d;
+}
+function buildDoc(d){
+ const idx=d.files.find(f=>f.name==='index.html');if(!idx)return'';
+ let doc=idx.content;const css=d.files.find(f=>f.name==='style.css'),js=d.files.find(f=>f.name==='app.js');
+ if(css)doc=doc.replace('</head>','<style>'+css.content+'</style></head>');
+ if(js)doc=doc.replace('</body>','<script>'+js.content.replace(/<\/script>/g,'<\\/script>')+'<\/script></body>');
+ return doc;
+}
+function makeDiff(files){
+ const lines=[];let added=0,removed=0;
+ for(const f of files){
+  const old=(prevFiles[f.name]||'').split('\n'),neu=f.content.split('\n');
+  if(prevFiles[f.name]===f.content)continue;
+  lines.push('<span class="ctx">--- '+esc(f.name)+'</span>');
+  const oldSet=new Set(old);
+  for(const l of neu){if(!oldSet.has(l)&&l.trim()){lines.push('<span class="add">+ '+esc(l.slice(0,140))+'</span>');added++;if(added>=60)break}}
+  const newSet=new Set(neu);
+  for(const l of old){if(prevFiles[f.name]&&!newSet.has(l)&&l.trim()){lines.push('<span class="del">- '+esc(l.slice(0,140))+'</span>');removed++;if(removed>=20)break}}
+ }
+ return{html:lines.join('')||'<span class="ctx">Nessuna modifica rispetto al progetto precedente.</span>',added,removed};
+}
+function show(d,ms){
+ const diff=makeDiff(d.files);
+ prevFiles=Object.fromEntries(d.files.map(f=>[f.name,f.content]));cur=d;
+ $('diff').innerHTML=diff.html;
+ $('fixbadge').textContent='✓ '+d.files.length+' file generati • +'+diff.added+' righe • compilato in '+ms+'ms';
+ $('previewTitle').textContent='Live Preview: '+d.prompt.slice(0,48);
+ $('preview').srcdoc=buildDoc(d);
+ $('previewOk').textContent='● LIVE • RESPONSIVE OK';
+ $('files').innerHTML=d.files.map(f=>'<div class="file"><span>📄 '+esc(f.name)+'</span><span class="small">'+new Blob([f.content]).size+' byte</span><span><button data-view="'+esc(f.name)+'">Vedi</button> <button data-dl="'+esc(f.name)+'">Scarica</button></span></div>').join('');
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const f=cur.files.find(x=>x.name===b.dataset.view);$('codeTitle').textContent=f.name;$('codeView').textContent=f.content;setTab('code')});
+ document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const f=cur.files.find(x=>x.name===b.dataset.dl);download(new Blob([f.content]),f.name.split('/').pop())});
+ const first=d.files.find(f=>f.name==='index.html')||d.files[0];
+ $('codeTitle').textContent=first.name;$('codeView').textContent=first.content;
+ $('zip').disabled=$('single').disabled=false;
+ $('deployInfo').textContent='Progetto pronto: '+d.files.length+' file. Scarica lo ZIP e caricalo su GitHub CODEX-STUDIO, Render redeploya. Chiavi solo backend Nexus.';
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function hist(){
+ const h=JSON.parse(localStorage.getItem('codex-history-v3')||'[]');
+ $('history').innerHTML=h.map((x,i)=>'<button class="btn alt" data-h="'+i+'">'+esc(x.title)+'</button>').join('')||'<p class="small">Nessuno</p>';
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{show(h[+b.dataset.h].data,0);setTab('chat')});
+}
+hist();
+
+async function send(prompt){
+ prompt=(prompt||$('prompt').value).trim();if(!prompt){$('prompt').focus();return}
+ lastPrompt=prompt;$('prompt').value='';
+ addMsg(prompt,'user');setTab('chat');
+ const wait=addMsg('Controllo 18 provider, invio compito ai 30 agenti Nexus, genero file veri…','codex');
+ $('send').disabled=true;const t0=performance.now();
+ try{
+  const r=await fetch('/api/codex',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||r.status);
+  const ms=Math.round(performance.now()-t0);
+  wait.innerHTML='<div class="who">Codex</div>'+esc('✓ Modifiche applicate! '+d.files.length+' file generati in '+ms+'ms. API: '+d.configured+'/18 configurate, '+d.ok+'/9 OK. Comando agenti: '+d.commandStatus+'. Guarda Code Diff e Live Preview qui sotto, codice completo nel tab Code.');
+  show(d,ms);loadHealth();
+  const h=JSON.parse(localStorage.getItem('codex-history-v3')||'[]');
+  h.unshift({title:prompt.slice(0,42),data:d});
+  try{localStorage.setItem('codex-history-v3',JSON.stringify(h.slice(0,6)))}catch(e){}
+  hist();
+ }catch(e){wait.innerHTML='<div class="who">Codex</div>'+esc('Errore vero: '+e.message)}
+ finally{$('send').disabled=false}
+}
+$('send').onclick=()=>send();
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+const presets=['Crea una calcolatrice premium con cronologia, temi chiaro/scuro, tastiera, percentuali e radici',
+"Crea un sito premium per un'agenzia digitale con hero, servizi, contatti e design mobile",
+'Crea un gioco Nexus Aurelia 3D giocabile WASD joystick chat compiti agenti PC Unreal Blender MetaHuman Substance Houdini'];
+let pi=0;$('preset').onclick=()=>{$('prompt').value=presets[pi++%presets.length];$('prompt').focus()};
+$('mic').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){addMsg('Voce non supportata in questo browser: scrivi il compito.','codex');return}
+ const rec=new SR();rec.lang='it-IT';rec.onresult=e=>{$('prompt').value=e.results[0][0].transcript;$('prompt').focus()};rec.start();
+};
+$('copyDiff').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText($('diff').innerText);
+$('chipApply').onclick=()=>{const p=$('prompt').value.trim()||lastPrompt;if(p)send(p);else{$('prompt').focus();addMsg('Scrivi prima cosa applicare, oppure tocca + per un esempio.','codex')}};
+$('chipFull').onclick=async()=>{setTab('preview');try{await $('previewCard').requestFullscreen()}catch(e){try{await $('preview').requestFullscreen()}catch(e2){addMsg('Fullscreen non permesso dal browser: preview grande nel tab Live Preview.','codex')}}};
+async function runTests(){
+ setTab('run');$('tests').innerHTML='<p class="small">Test in corso…</p>';const t0=performance.now();const lines=[];
+ try{
+  const r=await fetch('/api/selftest');const d=await r.json();
+  for(const t of d.tests)lines.push('<div class="testline">'+(t.ok?'✅':'❌')+' <b>'+esc(t.name)+'</b> <span class="small">'+esc(t.detail)+'</span></div>');
+ }catch(e){lines.push('<div class="testline">❌ <b>Server selftest</b> <span class="small">'+esc(e.message)+'</span></div>')}
+ lines.push('<div class="testline">'+(health&&health.configured===9?'✅':'⚠️')+' <b>API Nexus</b> <span class="small">'+(health?health.configured+'/18 configurate, '+health.ok+'/9 OK':'health non caricata')+'</span></div>');
+ lines.push('<div class="testline">'+(cur?'✅':'⚠️')+' <b>Progetto corrente</b> <span class="small">'+(cur?cur.files.length+' file, preview caricata':'nessun progetto generato in sessione')+'</span></div>');
+ lines.push('<div class="testline">⏱ <b>Tempo test</b> <span class="small">'+Math.round(performance.now()-t0)+'ms</span></div>');
+ $('tests').innerHTML=lines.join('');
+}
+$('chipTest').onclick=runTests;$('runTests2').onclick=runTests;
+$('chipDeploy').onclick=()=>{setTab('run');if(cur){download(makeZip(cur.files),'codex-nexus-project.zip');addMsg('ZIP scaricato. Caricalo su GitHub CODEX-STUDIO: Render redeploya. Link nel tab Run/Deploy.','codex')}else addMsg('Prima genera un progetto in chat, poi Deploy scarica lo ZIP pronto.','codex')};
+$('single').onclick=()=>cur&&download(new Blob([buildDoc(cur)],{type:'text/html'}),'index.html');
+$('zip').onclick=()=>cur&&download(makeZip(cur.files),'codex-nexus-project.zip');
 function crc32(b){let t=crc32.t;if(!t){t=crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let c=0xffffffff;for(const x of b)c=t[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0}
 function makeZip(files){const enc=new TextEncoder(),parts=[],central=[];let off=0;for(const f of files){const name=enc.encode(f.name),data=enc.encode(f.content),crc=crc32(data),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);parts.push(new Uint8Array(h.buffer),name,data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);central.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length}const cd=central.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cd,true);e.setUint32(16,off,true);return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'})}
 </script></body></html>

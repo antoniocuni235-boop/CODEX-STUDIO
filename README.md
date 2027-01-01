@@ -14,3 +14,10 @@ Chat separata per creare siti, app e giochi con il backend Nexus.
 
 ## Deploy Render
 Servizio Node free, start `npm start`, env `NEXUS_API_BASE=https://the-intelligence-centramind.onrender.com`.
+## UI originale foto padrone (v2.1)
+CODEX • LIVE DEV SYNCED • WORKSPACE, tab Chat / Code / Live Preview / Run-Deploy funzionanti,
+chat con Code Diff vero (righe aggiunte/rimosse), badge fix con ms misurati, Live Preview
+dashboard responsive + fullscreen, composer "Chiedi a Codex..." con voce (se supportata),
+chip Applica Modifiche / Preview Fullscreen / Esegui Test / Deploy.
+Esegui Test chiama /api/selftest (generatori, UI, nessuna chiave frontend) + stato API Nexus.
+Deploy scarica ZIP pronto per GitHub CODEX-STUDIO -> Render. Tutte le API: 18 registro, 9 configurate via Nexus.

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {PROVIDERS,generateFiles,unrealFiles} from '../server.js';
+import {PROVIDERS,generateFiles,unrealFiles,selfTest} from '../server.js';
+import fs from 'node:fs';
 test('18 providers registry',()=>assert.equal(PROVIDERS.length,18));
 test('calculator files and arithmetic',()=>{
  const files=generateFiles('calcolatrice premium','plan');assert.deepEqual(files.map(f=>f.name),['index.html','style.css','app.js','README.md']);
@@ -18,4 +19,9 @@ test('nexus game + unreal package',()=>{
  assert.ok(f.find(x=>x.name==='app.js').content.includes('keys.w'));assert.ok(f.find(x=>x.name==='index.html').content.includes('id="chat"'));
  for(const n of ['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'])assert.ok(names.includes(n),n);
  assert.ok(unrealFiles().length>=9);
+});
+test('UI originale foto padrone + selftest',()=>{
+ const ui=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ for(const s of ['CODEX','LIVE DEV SYNCED','WORKSPACE','>Chat<','>Code<','Live Preview','Run/Deploy','Code Diff','Chiedi a Codex','Applica Modifiche','Preview Fullscreen','Esegui Test','>Deploy<','requestFullscreen','/api/selftest','/api/codex','/api/health'])assert.ok(ui.includes(s),s);
+ const st=selfTest();assert.equal(st.ok,true,JSON.stringify(st.tests));assert.ok(st.tests.length>=7);
 });
