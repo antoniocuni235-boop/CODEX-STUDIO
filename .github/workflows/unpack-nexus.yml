@@ -31,5 +31,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git status --short
-          git diff --cached --quiet || git commit -m "Replace CODEX-STUDIO with Codex Originale Foto All APIs ZIP"
+          git diff --cached --quiet || git commit -m "Replace CODEX-STUDIO with GTA OpenWorld All APIs ZIP"
           git push
