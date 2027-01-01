@@ -24,21 +24,29 @@ export const PROVIDERS = [
  ['deepseek','DeepSeek','deepseek-chat','ragionamento e codice'],
  ['xai','xAI Grok','grok-3-mini','seconda opinione'],
  ['openai','OpenAI','gpt-4.1-mini','Codex/GPT codice agente'],
+ ['pollinations','Pollinations AI (gratis senza chiave)','openai','testo/immagini gratis sempre attivo'],
+ ['llm7','LLM7.io (gratis senza chiave)','default','modelli gratis sempre attivo'],
+ ['sambanova','SambaNova Cloud','Meta-Llama-3.3-70B-Instruct','inferenza veloce'],
+ ['zai','Z.AI GLM Flash (gratis)','glm-4.5-flash','codice GLM gratis'],
+ ['siliconflow','SiliconFlow','Qwen/Qwen2.5-7B-Instruct','modelli open gratis'],
+ ['novita','Novita AI','meta-llama/llama-3.3-70b-instruct','modelli open'],
+ ['cloudflare','Cloudflare Workers AI','@cf/meta/llama-3.3-70b-instruct-fp8-fast','free giornaliero'],
+ ['arena','Arena AI API (NON gratis)','default','router, saldo 0 serve fondi'],
  ['anthropic','Anthropic Claude','claude-sonnet-4-5','architettura e revisione']
 ].map(([id,label,model,role])=>({id,label,model,role,configured:false,status:'CONFIGURAZIONE NECESSARIA',latencyMs:null,error:null}));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function fetchJson(url,opts={},ms=30000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opts,signal:c.signal});const text=await r.text();let data=null;try{data=JSON.parse(text)}catch{}return{ok:r.ok,status:r.status,data,text:text.slice(0,500)}}finally{clearTimeout(t)}}
 let healthCache=null,healthAt=0;
 async function directEnvProvider(id){
-  const cfg={groq:['GROQ_API_KEY','https://api.groq.com/openai/v1/models'],cerebras:['CEREBRAS_API_KEY','https://api.cerebras.ai/v1/models']}[id];
-  if(!cfg||!process.env[cfg[0]])return null;
+  const cfg={pollinations:[null,'https://text.pollinations.ai/models'],llm7:[null,'https://api.llm7.io/v1/models'],groq:['GROQ_API_KEY','https://api.groq.com/openai/v1/models'],cerebras:['CEREBRAS_API_KEY','https://api.cerebras.ai/v1/models']}[id];
+  if(!cfg||(cfg[0]&&!process.env[cfg[0]]))return null;
   const t0=Date.now();
-  try{const r=await fetchJson(cfg[1],{headers:{authorization:'Bearer '+process.env[cfg[0]]}},15000);
+  try{const r=await fetchJson(cfg[1],{headers:cfg[0]?{authorization:'Bearer '+process.env[cfg[0]]}:{ }},15000);
     return{configured:true,status:r.ok?'OK':'ERRORE',latencyMs:Date.now()-t0,error:r.ok?null:('HTTP '+r.status),testedAt:new Date().toISOString(),limits:'chiave env server Codex, test /models'};
   }catch(e){return{configured:true,status:'ERRORE',latencyMs:Date.now()-t0,error:String(e.message||e),testedAt:new Date().toISOString(),limits:'chiave env server Codex'}}
 }
 async function mergeDirectEnv(providers){
-  for(const id of ['groq','cerebras']){const d=await directEnvProvider(id);if(!d)continue;
+  for(const id of ['groq','cerebras','pollinations','llm7']){const d=await directEnvProvider(id);if(!d)continue;
     const i=providers.findIndex(p=>p.id===id);if(i>=0)providers[i]={...providers[i],...d};}
   return providers;
 }
@@ -47,8 +55,8 @@ export async function nexusHealth(){
   try{const r=await fetchJson(NEXUS+'/api/health',{},45000);if(!r.ok||!r.data)throw new Error('Nexus health '+r.status);
     const diag=new Map((r.data.aiProviderDiagnostics||[]).map(p=>[p.id,p]));
     const providers=await mergeDirectEnv(PROVIDERS.map(p=>{const d=diag.get(p.id);return d?{...p,configured:!!d.configured,status:d.status||p.status,latencyMs:d.latencyMs??null,error:d.error||null,testedAt:d.testedAt||null,limits:d.limits||null}:p}));
-    healthCache={status:'ok',source:'Nexus backend proxy',nexus:NEXUS,total:18,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,agents:r.data.agentsCount,mt5Connected:!!r.data.mt5Connected,realMoneyLocked:!!r.data.realMoneyLocked};healthAt=Date.now();return healthCache;
-  }catch(e){const providers=await mergeDirectEnv(PROVIDERS.map(p=>({...p})));return{status:'degraded',source:'registry locale + env dirette, Nexus non raggiungibile: generazione locale sempre attiva',nexus:NEXUS,total:18,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,error:String(e.message||e)}}
+    healthCache={status:'ok',source:'Nexus backend proxy',nexus:NEXUS,total:PROVIDERS.length,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,agents:r.data.agentsCount,mt5Connected:!!r.data.mt5Connected,realMoneyLocked:!!r.data.realMoneyLocked};healthAt=Date.now();return healthCache;
+  }catch(e){const providers=await mergeDirectEnv(PROVIDERS.map(p=>({...p})));return{status:'degraded',source:'registry locale + env dirette, Nexus non raggiungibile: generazione locale sempre attiva',nexus:NEXUS,total:PROVIDERS.length,configured:providers.filter(p=>p.configured).length,ok:providers.filter(p=>p.status==='OK').length,okProviders:providers.filter(p=>p.status==='OK').map(p=>p.id),providers,error:String(e.message||e)}}
 }
 const calcHtml=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calcolatrice Premium</title><link rel="stylesheet" href="style.css"></head><body><main class="calc"><header><h1>Calcolatrice Premium</h1><button id="theme" aria-label="Tema">◐</button></header><div id="display" aria-live="polite">0</div><div id="history"></div><div class="keys" id="keys"></div><p> Tastiera: numeri, + - * / Enter, Backspace, Esc.</p></main><script src="app.js"></script></body></html>`;
 const calcCss=`*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Inter,system-ui;background:radial-gradient(circle at 20% 0,#5b4bdb,transparent 35%),linear-gradient(135deg,#070b18,#172554);color:#fff;padding:18px}.calc{width:min(430px,100%);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:28px;padding:22px;box-shadow:0 30px 80px #0008;backdrop-filter:blur(18px)}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:0}#display{font-size:clamp(38px,10vw,58px);text-align:right;background:#050816;border-radius:18px;padding:18px;overflow:auto;min-height:92px}#history{text-align:right;opacity:.75;min-height:54px;padding:8px}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button{border:0;border-radius:16px;padding:17px 8px;font-size:21px;font-weight:700;background:#26345f;color:#fff;cursor:pointer}button:hover,button:focus-visible{background:#7c5cff;outline:3px solid #fff6}button.eq{background:#16a34a}body.light{background:#eef2ff;color:#111}body.light .calc{background:#fff}body.light #display{background:#e2e8f0}`;
@@ -106,12 +114,12 @@ async function nexusCommand(prompt,health){
  try{const r=await fetchJson(NEXUS+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({targetAgentId:'ALL',message:'CODEX STUDIO: crea piano tecnico breve e compiti verificabili per: '+prompt+'. Ruoli: piano, codice, design, revisione, test. Non trading, niente chiavi.'})},12000);
   commandStatus=r.ok?'inviato a Nexus (30 agenti)':'Nexus HTTP '+r.status;commandText=(r.data?.message||r.data?.state?.messages?.slice(-1)?.[0]?.content||'').slice(0,2000);
  }catch(e){commandStatus='comando avviato, risposta agenti lenta in coda Nexus (>12s): '+String(e.message||e)}
- const okList=health.providers.filter(p=>p.status==='OK').map(p=>p.label).join(', ')||'nessuno in questo test';const badList=health.providers.filter(p=>p.configured&&p.status!=='OK').map(p=>p.label+' ('+p.status+(p.error?': '+p.error:'')+')').join(', ');const plan=[`API FUNZIONANTI ORA (test reale): ${okList}.`,`Configurati ma NON funzionanti ora: ${badList||'nessuno'}. Altri provider: CONFIGURAZIONE NECESSARIA, non inventati.`,`Provider: ${health.configured}/18 configurati, ${health.ok} OK. Generazione locale Codex sempre attiva anche se API cadono.`,`Comando agenti: ${commandStatus}.`,commandText,...roles.map(r=>`[${r.role} · ${r.provider} · ${r.status}${r.latencyMs?` · ${r.latencyMs}ms`:''}] ${r.error||''}`)].filter(Boolean).join('\n');
+ const okList=health.providers.filter(p=>p.status==='OK').map(p=>p.label).join(', ')||'nessuno in questo test';const badList=health.providers.filter(p=>p.configured&&p.status!=='OK').map(p=>p.label+' ('+p.status+(p.error?': '+p.error:'')+')').join(', ');const plan=[`API FUNZIONANTI ORA (test reale): ${okList}.`,`Configurati ma NON funzionanti ora: ${badList||'nessuno'}. Altri provider: CONFIGURAZIONE NECESSARIA, non inventati.`,`Provider: ${health.configured}/${PROVIDERS.length} configurati, ${health.ok} OK. Generazione locale Codex sempre attiva anche se API cadono.`,`Comando agenti: ${commandStatus}.`,commandText,...roles.map(r=>`[${r.role} · ${r.provider} · ${r.status}${r.latencyMs?` · ${r.latencyMs}ms`:''}] ${r.error||''}`)].filter(Boolean).join('\n');
  return{roles,plan,commandStatus};
 }
 export function selfTest(){
  const tests=[];const check=(name,ok,detail)=>tests.push({name,ok:!!ok,detail});
- check('Registro API 18 provider',PROVIDERS.length===18,PROVIDERS.length+'/18 in registro, chiavi solo backend Nexus');
+ check('Registro API 26 provider',PROVIDERS.length===26,PROVIDERS.length+'/26 in registro, chiavi solo backend Nexus');
  const calc=generateFiles('calcolatrice premium','plan');
  check('Generatore calcolatrice',calc.length===4&&calc[2].content.includes('window.press'),calc.length+' file, tastiera+temi+cronologia');
  const site=generateFiles('sito premium agenzia','plan');
@@ -132,7 +140,7 @@ const server=http.createServer(async(req,res)=>{
  try{const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/health')return send(res,200,'application/json',JSON.stringify(await nexusHealth()));
   if(url.pathname==='/api/selftest')return send(res,200,'application/json',JSON.stringify(selfTest()));
-  if(url.pathname==='/api/codex'&&req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>30000)throw Error('payload troppo grande')}const prompt=String(JSON.parse(raw||'{}').prompt||'').slice(0,4000).trim();if(!prompt)return send(res,400,'application/json',JSON.stringify({error:'prompt mancante'}));const health=await nexusHealth();const {roles,plan,commandStatus}=await nexusCommand(prompt,health);return send(res,200,'application/json',JSON.stringify({prompt,plan,roles,commandStatus,configured:health.configured,ok:health.ok,total:18,files:generateFiles(prompt,plan)}));}
+  if(url.pathname==='/api/codex'&&req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>30000)throw Error('payload troppo grande')}const prompt=String(JSON.parse(raw||'{}').prompt||'').slice(0,4000).trim();if(!prompt)return send(res,400,'application/json',JSON.stringify({error:'prompt mancante'}));const health=await nexusHealth();const {roles,plan,commandStatus}=await nexusCommand(prompt,health);return send(res,200,'application/json',JSON.stringify({prompt,plan,roles,commandStatus,configured:health.configured,ok:health.ok,total:PROVIDERS.length,files:generateFiles(prompt,plan)}));}
   if(url.pathname==='/'||url.pathname==='/index.html')return send(res,200,'text/html; charset=utf-8',fs.readFileSync(path.join(root,'public/index.html')));
   return send(res,404,'application/json',JSON.stringify({error:'not found'}));
  }catch(e){return send(res,500,'application/json',JSON.stringify({error:String(e.message||e)}))}

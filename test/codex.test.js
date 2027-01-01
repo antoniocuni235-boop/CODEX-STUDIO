@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {PROVIDERS,generateFiles,unrealFiles,selfTest} from '../server.js';
 import fs from 'node:fs';
-test('18 providers registry',()=>assert.equal(PROVIDERS.length,18));
+test('26 providers registry',()=>assert.equal(PROVIDERS.length,26));
 test('calculator files and arithmetic',()=>{
  const files=generateFiles('calcolatrice premium','plan');assert.deepEqual(files.map(f=>f.name),['index.html','style.css','app.js','README.md']);
  const js=files.find(f=>f.name==='app.js').content;
