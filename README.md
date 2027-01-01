@@ -2,8 +2,8 @@
 
 Chat separata per creare siti, app e giochi con il backend Nexus.
 
-- Registro completo: 18 provider.
-- Configurati in Nexus: 9. Stato OK/errore/latenza letto da Nexus `/api/health`.
+- Registro completo: 26 provider.
+- Configurati: quelli con chiave/backend (Nexus + env dirette + gratis senza chiave). Stato OK/errore/latenza letto da Nexus `/api/health`.
 - Chiavi: mai in Codex, mai nel frontend, mai in GitHub. Restano solo nelle env server Nexus.
 - Generatore: calcolatrice premium, sito premium, gioco Nexus Three.js giocabile WASD/joystick/chat/compiti.
 - Pacchetto gioco: Unreal Engine 5 sorgente, Blender Python, MetaHuman istruzioni, Substance materiali, Houdini Python.
@@ -20,7 +20,7 @@ chat con Code Diff vero (righe aggiunte/rimosse), badge fix con ms misurati, Liv
 dashboard responsive + fullscreen, composer "Chiedi a Codex..." con voce (se supportata),
 chip Applica Modifiche / Preview Fullscreen / Esegui Test / Deploy.
 Esegui Test chiama /api/selftest (generatori, UI, nessuna chiave frontend) + stato API Nexus.
-Deploy scarica ZIP pronto per GitHub CODEX-STUDIO -> Render. Tutte le API: 18 registro, 9 configurate via Nexus.
+Deploy scarica ZIP pronto per GitHub CODEX-STUDIO -> Render. Tutte le API: 26 registro, configurate quelle con chiave/backend.
 
 ## v2.2 Open-world stile GTA + persone dettagliate
 Prompt "GTA/GTA 6/open world" -> Neon Harbor, gioco ORIGINALE (nessun asset/logo/mappa GTA):
@@ -34,3 +34,11 @@ generazione locale sempre attiva anche se le API cadono. Chiavi mai frontend/cha
 Limite vero: web Three.js NON e foto vera, NON e MetaHuman/Unreal compilato; pacchetto
 Unreal 5 + Blender + MetaHuman + Substance + Houdini incluso come sorgente, serve
 PC Windows GPU + account Epic per qualita film/GTA.
+
+## v2.3 Fix preview GTA + UI /26
+Preview gioco mai nera: sfondo cielo chiaro su body/canvas, esposizione 1.38, luci
+emisferica/ambiente/sole piu forti, giorno/notte mai buio totale, CDN Three.js con
+fallback jsdelivr/unpkg e fallback 2D luminoso (citta/strada/auto) se CDN/WebGL
+non caricano. buildDoc rimuove link style.css/script app.js locali prima di inline
+(in iframe srcdoc davano riferimenti rotti). UI: contatore API /26 dinamico da
+health.total, niente piu /18.

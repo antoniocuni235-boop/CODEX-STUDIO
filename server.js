@@ -132,6 +132,9 @@ export function selfTest(){
  const gta=generateFiles('crea GTA 6 professionale','plan');const gjs=gta.find(f=>f.name==='app.js').content;
  check('Open-world stile GTA originale',gta[0].content.includes('NEON HARBOR')&&gjs.includes('minimap')&&gjs.includes('toggleCar')&&gjs.includes('missions')&&gjs.includes('addWanted')&&!gta[0].content.includes('GTA'),gta.length+' file: citta/traffico/pedoni/guida/minimappa/missioni/polizia, nessun asset GTA');
  check('Persone dettagliate web (non foto/MetaHuman vero)',gjs.includes('makePerson')&&gjs.includes('hair')&&gjs.includes('shoes')&&gjs.includes('animatePerson'),'pelle/capelli/vestiti/scarpe/camminata naturale Three.js PBR, non foto vera');
+ check('Preview GTA luminosa, mai canvas nero',gjs.includes('fallback2D')&&gjs.includes("typeof THREE==='undefined'")&&gjs.includes('toneMappingExposure=1.38')&&gta[1].content.includes('linear-gradient(#8ec9e8'),'CDN fallback jsdelivr/unpkg + fallback 2D + esposizione/luci forti');
+ check('buildDoc senza corruzione $ nel JS',ui.includes("doc.replace('</body>',()=>")&&ui.includes("doc.replace('</head>',()=>"),'replacer funzione: $\' nel gioco non rompe lo script inline (causa canvas nero)');
+ check('UI contatore API /26',ui.includes('Tutte le API (26)')&&ui.includes('health.total||26')&&!ui.includes('/18'),'registro 26 provider in UI');
  check('Nessuna chiave nel frontend',!/(sk-[A-Za-z0-9]|nvapi-|AIza[0-9A-Za-z_-]{10,})/.test(ui),'solo chiamate /api/health, /api/codex, /api/selftest');
  return{ok:tests.every(t=>t.ok),tests};
 }

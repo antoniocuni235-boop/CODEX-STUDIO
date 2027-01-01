@@ -32,4 +32,8 @@ test('GTA prompt -> open-world originale professionale',()=>{
  for(const s of ['minimap','toggleCar','missions','addWanted','makePerson','hair','shoes','animatePerson','hqAgents','streetLights','audioBtn','dayT','ACESFilmicToneMapping'])assert.ok(js.includes(s),s);
  for(const n of ['unreal/NexusAurelia.uproject','blender/build_nexus.py','metahuman/README.md','substance/materials.json','houdini/build_effects.py'])assert.ok(names.includes(n),n);
  assert.ok(f.find(x=>x.name==='README.md').content.includes('NON e GTA'));
+ for(const x of ['fallback2D',"typeof THREE==='undefined'",'toneMappingExposure=1.38','cdn.jsdelivr.net','unpkg.com'])assert.ok(js.includes(x)||html.includes(x),x);
+ assert.ok(f.find(x=>x.name==='style.css').content.includes('linear-gradient(#8ec9e8'));
+ const ui=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.ok(ui.includes('Tutte le API (26)')&&!ui.includes('/18'));
 });

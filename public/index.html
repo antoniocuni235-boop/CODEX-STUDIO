@@ -60,7 +60,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradi
 <section class="panel active" id="panel-chat"><div class="chatgrid"><div>
 <div id="messages">
 <div class="msg user">Codex, sto sistemando l'app mobile. Fixa la grid responsive, allinea i widget e mostrami subito il live preview interattivo.</div>
-<div class="msg codex"><div class="who">Codex</div><span id="welcome">Workspace pronto. Scrivi sotto cosa creare: uso tutte le API Nexus (18 in registro, 9 configurate, chiavi solo nel backend). Genero file veri, diff, preview e test.</span></div>
+<div class="msg codex"><div class="who">Codex</div><span id="welcome">Workspace pronto. Scrivi sotto cosa creare: uso tutte le API Nexus (26 in registro, configurate quelle con chiave/backend, chiavi solo nel backend). Genero file veri, diff, preview e test.</span></div>
 </div>
 <div class="card"><h2>Code Diff <button class="btn alt" id="copyDiff" style="margin:0;padding:6px 11px">Copia</button></h2>
 <div class="diff" id="diff"><span class="ctx">return (</span><span class="ctx">  &lt;div class="ReactNative"&gt;</span><span class="add">+   gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))"</span><span class="add">+   gap: "15pt"</span><span class="add">+   justifyContent: "space-between"</span><span class="ctx">  }</span><span class="ctx">)</span></div>
@@ -81,7 +81,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradi
 <button class="btn" id="zip" disabled>⬇ ZIP progetto</button><button class="btn alt" id="single" disabled>⬇ HTML singolo</button>
 <a class="btn alt" style="display:inline-block;text-decoration:none" href="https://github.com/antoniocuni235-boop/CODEX-STUDIO" target="_blank" rel="noopener">GitHub CODEX-STUDIO</a>
 <a class="btn alt" style="display:inline-block;text-decoration:none" href="https://dashboard.render.com" target="_blank" rel="noopener">Render Deploy</a></div>
-<div class="card"><h2>Tutte le API (18)</h2><div class="providers" id="providers"></div></div>
+<div class="card"><h2>Tutte le API (26)</h2><div class="providers" id="providers"></div></div>
 <div class="card"><h2>Storico progetti</h2><div id="history"></div></div>
 </section>
 </div>
@@ -123,7 +123,7 @@ const dashboard=`<!doctype html><html lang="it"><head><meta charset="utf-8"><met
 .w{background:#ffffff12;border:1px solid #ffffff26;border-radius:16px;padding:14px}.w b{font-size:22px;display:block}.w span{color:#cbd5e1;font-size:12px}
 button{background:linear-gradient(135deg,#7c5cff,#0891b2);color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:800;margin-top:14px;cursor:pointer}
 </style></head><body><h1>Mobile Dashboard</h1><p>Grid responsive allineata • widget interattivi</p>
-<div class="grid"><div class="w"><span>API configurate</span><b id="api">9/18</b></div><div class="w"><span>Agenti Nexus</span><b>30</b></div>
+<div class="grid"><div class="w"><span>API configurate</span><b id="api">—/26</b></div><div class="w"><span>Agenti Nexus</span><b>30</b></div>
 <div class="w"><span>Stato</span><b style="color:#4ade80">LIVE</b></div><div class="w"><span>Click test</span><b id="n">0</b></div></div>
 <svg viewBox="0 0 320 110" style="width:100%;margin-top:16px;background:#ffffff0d;border-radius:16px"><polyline points="0,90 40,70 80,78 120,45 160,58 200,30 240,42 280,18 320,26" fill="none" stroke="#38bdf8" stroke-width="3"/><polyline points="0,100 40,88 80,92 120,70 160,76 200,55 240,62 280,44 320,50" fill="none" stroke="#a78bfa" stroke-width="3"/></svg>
 <button onclick="document.getElementById('n').textContent=+document.getElementById('n').textContent+1">Prova interazione</button>
@@ -132,7 +132,7 @@ $('preview').srcdoc=dashboard;
 
 async function loadHealth(){
  try{const r=await fetch('/api/health');health=await r.json();
-  $('summary').innerHTML='<b>'+health.configured+'/18 API</b><br>'+health.ok+'/9 OK ultimo test<br>'+esc(health.source||'');
+  $('summary').innerHTML='<b>'+health.configured+'/'+(health.total||26)+' API</b><br>'+health.ok+'/'+health.configured+' OK ultimo test<br>'+esc(health.source||'');
   $('providers').innerHTML=health.providers.map(p=>'<div class="provider '+(p.status==='OK'?'ok':p.configured?'err':'off')+'"><b>'+esc(p.label)+'</b><div class="small">'+esc(p.model)+'</div><div>'+(p.status==='OK'?'✅':p.configured?'⚠️':'⛔')+' '+esc(p.status)+(p.latencyMs?' · '+p.latencyMs+'ms':'')+'</div><div class="small">'+esc(p.role)+(p.error?'<br>'+esc(p.error):'')+'</div></div>').join('');
  }catch(e){$('summary').textContent='API: errore '+e.message}
 }
@@ -146,8 +146,10 @@ function addMsg(text,who){
 function buildDoc(d){
  const idx=d.files.find(f=>f.name==='index.html');if(!idx)return'';
  let doc=idx.content;const css=d.files.find(f=>f.name==='style.css'),js=d.files.find(f=>f.name==='app.js');
- if(css)doc=doc.replace('</head>','<style>'+css.content+'</style></head>');
- if(js)doc=doc.replace('</body>','<script>'+js.content.replace(/<\/script>/g,'<\\/script>')+'<\/script></body>');
+ doc=doc.replace(/<link[^>]+href=["']style\.css["'][^>]*>/gi,'');
+ doc=doc.replace(/<script[^>]+src=["']app\.js["'][^>]*><\/script>/gi,'');
+ if(css)doc=doc.replace('</head>',()=>'<style>'+css.content+'</style></head>');
+ if(js)doc=doc.replace('</body>',()=>'<script>'+js.content.replace(/<\/script>/g,'<\\/script>')+'<\/script></body>');
  return doc;
 }
 function makeDiff(files){
@@ -191,13 +193,13 @@ async function send(prompt){
  prompt=(prompt||$('prompt').value).trim();if(!prompt){$('prompt').focus();return}
  lastPrompt=prompt;$('prompt').value='';
  addMsg(prompt,'user');setTab('chat');
- const wait=addMsg('Controllo 18 provider, invio compito ai 30 agenti Nexus, genero file veri…','codex');
+ const wait=addMsg('Controllo 26 provider, invio compito ai 30 agenti Nexus, genero file veri…','codex');
  $('send').disabled=true;const t0=performance.now();
  try{
   const r=await fetch('/api/codex',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
   const d=await r.json();if(!r.ok)throw Error(d.error||r.status);
   const ms=Math.round(performance.now()-t0);
-  wait.innerHTML='<div class="who">Codex</div>'+esc('✓ Modifiche applicate! '+d.files.length+' file generati in '+ms+'ms. API: '+d.configured+'/18 configurate, '+d.ok+'/9 OK. Comando agenti: '+d.commandStatus+'. Guarda Code Diff e Live Preview qui sotto, codice completo nel tab Code.');
+  wait.innerHTML='<div class="who">Codex</div>'+esc('✓ Modifiche applicate! '+d.files.length+' file generati in '+ms+'ms. API: '+d.configured+'/'+(d.total||26)+' configurate, '+d.ok+'/'+d.configured+' OK. Comando agenti: '+d.commandStatus+'. Guarda Code Diff e Live Preview qui sotto, codice completo nel tab Code.');
   show(d,ms);loadHealth();
   const h=JSON.parse(localStorage.getItem('codex-history-v3')||'[]');
   h.unshift({title:prompt.slice(0,42),data:d});
@@ -226,7 +228,7 @@ async function runTests(){
   const r=await fetch('/api/selftest');const d=await r.json();
   for(const t of d.tests)lines.push('<div class="testline">'+(t.ok?'✅':'❌')+' <b>'+esc(t.name)+'</b> <span class="small">'+esc(t.detail)+'</span></div>');
  }catch(e){lines.push('<div class="testline">❌ <b>Server selftest</b> <span class="small">'+esc(e.message)+'</span></div>')}
- lines.push('<div class="testline">'+(health&&health.configured===9?'✅':'⚠️')+' <b>API Nexus</b> <span class="small">'+(health?health.configured+'/18 configurate, '+health.ok+'/9 OK':'health non caricata')+'</span></div>');
+ lines.push('<div class="testline">'+(health&&health.configured>0?'✅':'⚠️')+' <b>API Nexus</b> <span class="small">'+(health?health.configured+'/'+(health.total||26)+' configurate, '+health.ok+'/'+health.configured+' OK':'health non caricata')+'</span></div>');
  lines.push('<div class="testline">'+(cur?'✅':'⚠️')+' <b>Progetto corrente</b> <span class="small">'+(cur?cur.files.length+' file, preview caricata':'nessun progetto generato in sessione')+'</span></div>');
  lines.push('<div class="testline">⏱ <b>Tempo test</b> <span class="small">'+Math.round(performance.now()-t0)+'ms</span></div>');
  $('tests').innerHTML=lines.join('');
